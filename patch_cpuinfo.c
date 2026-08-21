@@ -1,6 +1,24 @@
 #include <linux/module.h>
+#include <linux/string.h>
+#include <linux/version.h>
 
 static struct kobject *patch_cpuinfo_kobj;
+
+/*
+ * strncpy() was removed in Linux 7.2 (merge tag strncpy-removal-v7.2-rc1,
+ * commit 079a028d6327 "string: Remove strncpy() from the kernel").
+ * Prefer strscpy() on 7.2+; keep strncpy() + explicit NUL for older kernels.
+ */
+static inline void patch_strscpy(char *dst, const char *src, size_t size)
+{
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(7, 2, 0)
+    strscpy(dst, src, size);
+#else
+    strncpy(dst, src, size);
+    if (size)
+        dst[size - 1] = '\0';
+#endif
+}
 
 static void patch_model_name(const char *model_name) {
     int cpu;
@@ -8,8 +26,7 @@ static void patch_model_name(const char *model_name) {
     for_each_possible_cpu(cpu) {
         struct cpuinfo_x86 *cpuinfo = &cpu_data(cpu);
 
-        strncpy(cpuinfo->x86_model_id, model_name, sizeof(cpuinfo->x86_model_id));
-        cpuinfo->x86_model_id[sizeof(cpuinfo->x86_model_id) - 1] = '\0';
+        patch_strscpy(cpuinfo->x86_model_id, model_name, sizeof(cpuinfo->x86_model_id));
 
         printk(KERN_INFO "patch_cpuinfo: CPU %d model name -> %s\n", cpu, cpuinfo->x86_model_id);
     }
@@ -17,12 +34,8 @@ static void patch_model_name(const char *model_name) {
 
 static ssize_t write_model_name(struct kobject *kobj, struct kobj_attribute *attr, const char *buf, size_t count) {
     char model_name[64];
-    size_t len = min(count, sizeof(model_name));
 
-    strncpy(model_name, buf, len);
-
-    // put end sign to last pos
-    model_name[len] = '\0';
+    patch_strscpy(model_name, buf, sizeof(model_name));
 
     // breakline in string, put end sign
     int breakline_pos = strcspn(model_name, "\n");
