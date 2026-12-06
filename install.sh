@@ -3,7 +3,9 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=dkms.conf
+set +u
 source "${SCRIPT_DIR}/dkms.conf"
+set -u
 
 SRC_DIR="/usr/src/${PACKAGE_NAME}-${PACKAGE_VERSION}"
 MODULES_LOAD_CONF="/etc/modules-load.d/${PACKAGE_NAME}.conf"
