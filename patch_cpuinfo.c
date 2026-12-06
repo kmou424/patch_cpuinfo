@@ -64,7 +64,7 @@ static void patch_model_name(const char *name)
 static ssize_t model_name_show(struct kobject *kobj,
 			       struct kobj_attribute *attr, char *buf)
 {
-	return sysfs_emit(buf, "%s\n", boot_cpu_data.x86_model_id);
+	return sysfs_emit(buf, "%s\n", cpu_data(0).x86_model_id);
 }
 
 static ssize_t model_name_store(struct kobject *kobj,
