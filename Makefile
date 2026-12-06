@@ -1,9 +1,14 @@
 obj-m += patch_cpuinfo.o
 
-KERNEL_SRC ?= /lib/modules/$(shell uname -r)/build
+KVER ?= $(shell uname -r)
+KERNEL_SRC ?= /lib/modules/$(KVER)/build
 
-all:
-	$(MAKE) -C $(KERNEL_SRC) M=$(PWD) modules
+.PHONY: all modules clean
+
+all: modules
+
+modules:
+	$(MAKE) -C $(KERNEL_SRC) M=$(CURDIR) modules
 
 clean:
-	$(MAKE) -C $(KERNEL_SRC) M=$(PWD) clean
+	$(MAKE) -C $(KERNEL_SRC) M=$(CURDIR) clean
